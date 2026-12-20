@@ -1,7 +1,9 @@
 name: NEPSE Q1 hydropower trend analysis
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - nepse-q1-trend-data
 
 permissions:
   contents: read
