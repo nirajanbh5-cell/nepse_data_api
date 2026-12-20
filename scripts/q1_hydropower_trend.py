@@ -143,7 +143,9 @@ def main():
             price_rows.sort(key=lambda x: parse_iso_date(x.get("businessDate")) or date.min)
             dates = [parse_iso_date(p.get("businessDate")) for p in price_rows]
             prior = [p for p in price_rows if parse_iso_date(p.get("businessDate")) < pub_date][-15:]
-            after = [p for p in price_rows if parse_iso_date(p.get("businessDate")) >= pub_date][:15]
+            # Exclude the report date itself: the post-event window contains
+            # the next 15 trading sessions strictly after the candidate date.
+            after = [p for p in price_rows if parse_iso_date(p.get("businessDate")) > pub_date][:15]
             for label, window in (("before", prior), ("after", after)):
                 closes = [as_float(p.get("lastTradedPrice")) for p in window]
                 closes = [x for x in closes if x is not None]
@@ -156,8 +158,9 @@ def main():
                     "sma_close": ma,
                 })
             for p in price_rows:
+                price_date = parse_iso_date(p.get("businessDate"))
                 p["window_relative_to_report"] = (
-                    "before" if (parse_iso_date(p.get("businessDate")) or pub_date) < pub_date else "on_or_after"
+                    "before" if price_date < pub_date else "report_date" if price_date == pub_date else "after"
                 )
 
         rows.append({
@@ -169,8 +172,9 @@ def main():
             "q4_quarter": (q4.get("quarterMaster") or {}).get("quarterName") if q4 else None,
             "q4_eps_reported": q4_eps,
             "eps_change": (q1_eps - q4_eps) if q4_eps is not None else None,
-            "report_publication_date_candidate": pub_date.isoformat() if pub_date else None,
-            "publication_date_field": chosen_date_field or None,
+            "report_date_candidate": pub_date.isoformat() if pub_date else None,
+            "report_date_source_field": chosen_date_field or None,
+            "report_date_validation": "candidate_only_verify_against_official_NE​​PSE_disclosure",
             "price_window_summary": before_after,
             "raw_q1_report": q1_report,
             "raw_q4_report": q4_report,
@@ -188,24 +192,29 @@ def main():
             "q1_eps_annualized_reported": r["q1_eps_annualized_reported"],
             "q4_eps_reported": r["q4_eps_reported"],
             "eps_change": r["eps_change"],
-            "report_publication_date_candidate": r["report_publication_date_candidate"],
-            "publication_date_field": r["publication_date_field"],
+            "report_date_candidate": r["report_date_candidate"],
+            "report_date_source_field": r["report_date_source_field"],
+            "pre15_from_date": pre.get("first_date"),
+            "pre15_to_date": pre.get("last_date"),
             "pre15_sma_close": pre.get("sma_close"),
             "pre15_days": pre.get("trading_days"),
+            "post15_from_date": post.get("first_date"),
+            "post15_to_date": post.get("last_date"),
             "post15_sma_close": post.get("sma_close"),
             "post15_days": post.get("trading_days"),
         })
     with (OUT / "q1_hydropower_eps_gt15_summary.csv").open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=list(csv_rows[0].keys()) if csv_rows else [
             "symbol","q1_eps_annualized_reported","q4_eps_reported","eps_change",
-            "report_publication_date_candidate","publication_date_field","pre15_sma_close",
-            "pre15_days","post15_sma_close","post15_days"])
+            "report_date_candidate","report_date_source_field","pre15_from_date","pre15_to_date",
+            "pre15_sma_close","pre15_days","post15_from_date","post15_to_date","post15_sma_close","post15_days"])
         writer.writeheader()
         writer.writerows(csv_rows)
 
     print(f"Hydropower tickers identified: {len(hydro_symbols)}")
     print(f"Q1 annualized EPS > Rs 15: {len(rows)}")
-    print("Publication-date fields are candidates only; validate against the official disclosure/PDF before interpreting the event window.")
+    print("Report dates are candidate dates only; validate against the official NEPSE disclosure/PDF before interpreting the event window.")
+    print("Pre window = 15 trading sessions strictly before the candidate date; post window = next 15 trading sessions strictly after it. The report date itself is excluded from both averages.")
     print("Output files are in output/.")
 
 if __name__ == "__main__":
