@@ -12,7 +12,7 @@ OUT = Path("output")
 OUT.mkdir(exist_ok=True)
 
 def norm(value):
-    return re.sub(r"\\s+", " ", str(value or "")).strip().lower()
+    return re.sub(r"\s+", " ", str(value or "")).strip().lower()
 
 def nested_text(obj):
     if isinstance(obj, dict):
@@ -44,7 +44,7 @@ def extract_date_candidates(obj, path=""):
             p = f"{path}.{k}" if path else k
             if any(x in k.lower() for x in date_keys) and isinstance(v, (str, int, float)):
                 sv = str(v)
-                if re.search(r"20\\d{2}[-/]\\d{1,2}[-/]\\d{1,2}", sv) or re.search(r"\\d{1,2}[-/]\\d{1,2}[-/]20\\d{2}", sv):
+                if re.search(r"20\d{2}[-/]\d{1,2}[-/]\d{1,2}", sv) or re.search(r"\d{1,2}[-/]\d{1,2}[-/]20\d{2}", sv):
                     found.append((p, sv))
             found.extend(extract_date_candidates(v, p))
     elif isinstance(obj, list):
