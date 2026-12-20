@@ -1,0 +1,34 @@
+name: NEPSE Q1 hydropower trend analysis
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect-and-analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out analysis branch
+        uses: actions/checkout@v4
+        with:
+          ref: nepse-q1-trend-data
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package and analysis dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+      - name: Collect NEPSE financial reports and OHLCV
+        run: python scripts/q1_hydropower_trend.py
+      - name: Upload analysis outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: nepse-q1-hydropower-trend
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
