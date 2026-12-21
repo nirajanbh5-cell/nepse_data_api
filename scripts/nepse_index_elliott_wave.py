@@ -19,8 +19,8 @@ def zigzag(rows, threshold):
     extreme_i = 0
     direction = 0
     for i in range(1, len(rows)):
-        p0 = float(rows[extreme_i]["closingIndex"])
-        p = float(rows[i]["closingIndex"])
+        p0 = float(rows[extreme_i]["close"])
+        p = float(rows[i]["close"])
         change = p / p0 - 1
         if direction == 0:
             if abs(change) >= threshold:
@@ -28,21 +28,21 @@ def zigzag(rows, threshold):
                 pivots.append({"date": rows[extreme_i]["businessDate"], "close": p0, "type": "low" if direction == 1 else "high"})
                 extreme_i = i
         elif direction == 1:
-            if p >= float(rows[extreme_i]["closingIndex"]):
+            if p >= float(rows[extreme_i]["close"]):
                 extreme_i = i
-            elif p / float(rows[extreme_i]["closingIndex"]) - 1 <= -threshold:
-                pivots.append({"date": rows[extreme_i]["businessDate"], "close": float(rows[extreme_i]["closingIndex"]), "type": "high"})
+            elif p / float(rows[extreme_i]["close"]) - 1 <= -threshold:
+                pivots.append({"date": rows[extreme_i]["businessDate"], "close": float(rows[extreme_i]["close"]), "type": "high"})
                 direction = -1
                 extreme_i = i
         else:
-            if p <= float(rows[extreme_i]["closingIndex"]):
+            if p <= float(rows[extreme_i]["close"]):
                 extreme_i = i
-            elif p / float(rows[extreme_i]["closingIndex"]) - 1 >= threshold:
-                pivots.append({"date": rows[extreme_i]["businessDate"], "close": float(rows[extreme_i]["closingIndex"]), "type": "low"})
+            elif p / float(rows[extreme_i]["close"]) - 1 >= threshold:
+                pivots.append({"date": rows[extreme_i]["businessDate"], "close": float(rows[extreme_i]["close"]), "type": "low"})
                 direction = 1
                 extreme_i = i
     if direction:
-        pivots.append({"date": rows[extreme_i]["businessDate"], "close": float(rows[extreme_i]["closingIndex"]), "type": "high" if direction == 1 else "low"})
+        pivots.append({"date": rows[extreme_i]["businessDate"], "close": float(rows[extreme_i]["close"]), "type": "high" if direction == 1 else "low"})
     # Remove duplicate adjacent pivot dates.
     cleaned = []
     for p in pivots:
