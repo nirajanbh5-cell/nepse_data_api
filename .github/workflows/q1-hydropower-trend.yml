@@ -27,6 +27,8 @@ jobs:
           pip install .
       - name: Collect NEPSE financial reports and OHLCV
         run: python scripts/q1_hydropower_trend.py
+      - name: Collect NEPSE index history for Elliott Wave analysis
+        run: python scripts/nepse_index_elliott_wave.py
       - name: Upload analysis outputs
         uses: actions/upload-artifact@v4
         with:
