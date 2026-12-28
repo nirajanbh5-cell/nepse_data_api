@@ -49,6 +49,12 @@ def main():
     api = Nepse(cache_ttl=30, enable_cache=True)
     # Official NEPSE security price-history endpoint; fetch a generous page.
     raw = api.get_stock_ohlcv(SYMBOL, page=1, size=500, use_cache=False) or []
+    dump("ohlcv_raw_schema.json", {
+        "response_type": type(raw).__name__,
+        "record_count": len(raw) if isinstance(raw, list) else None,
+        "first_record": raw[0] if isinstance(raw, list) and raw else raw,
+        "first_record_keys": sorted(raw[0].keys()) if isinstance(raw, list) and raw and isinstance(raw[0], dict) else [],
+    })
     daily = []
     for r in raw:
         d = parse_date(pick(r, "businessDate", "date"))
@@ -60,9 +66,9 @@ def main():
             "high": num(pick(r, "highPrice", "high")),
             "low": num(pick(r, "lowPrice", "low")),
             "close": num(pick(r, "lastTradedPrice", "closePrice", "close")),
-            "volume": num(pick(r, "totalTradeQuantity", "volume")),
+            "volume": num(pick(r, "totalTradeQuantity", "totalTradedQuantity", "totalTradeQty", "totalVolume", "totalTradedQty", "tradeQuantity", "quantity", "volume")),
             "trades": num(pick(r, "totalTrades", "totalTradeCount")),
-            "turnover": num(pick(r, "totalTradeValue", "turnover")),
+            "turnover": num(pick(r, "totalTradeValue", "totalTradedValue", "totalTradeAmount", "totalTurnover", "turnover", "tradeValue")),
             "average_price": num(pick(r, "averageTradedPrice", "averagePrice")),
         })
     daily.sort(key=lambda x: x["date"])
@@ -182,6 +188,21 @@ def main():
         "raw_sample": floorsheet[:10],
     })
     dump("company_news_raw.json", news)
+    news_attachments = []
+    if isinstance(news, list):
+        for item in news:
+            docs = item.get("applicationDocumentDetailsList") or []
+            headline = (item.get("companyNews") or {}).get("newsHeadline")
+            for doc in docs:
+                encrypted_id = doc.get("encryptedId")
+                news_attachments.append({
+                    "headline": headline,
+                    "submitted_date": doc.get("submittedDate"),
+                    "file_path": doc.get("filePath"),
+                    "encrypted_id": encrypted_id,
+                    "official_url": (f"https://www.nepalstock.com/api/nots/application/fetchFiles?encryptedId={encrypted_id}" if encrypted_id else None),
+                })
+    dump("company_news_attachments.json", news_attachments)
     with (OUT / "daily_ohlcv_and_indicators.csv").open("w", newline="", encoding="utf-8-sig") as f:
         fields = list(daily[0].keys())
         w = csv.DictWriter(f, fieldnames=fields)
