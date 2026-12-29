@@ -1074,21 +1074,28 @@ class Nepse:
                     full_url = f"{url}?{params}"
                     
                     try:
-                        response = self.session.post(full_url, headers=headers, json=payload)
+                        response = self.session.post(full_url, headers=headers, json=payload, timeout=15)
                         response.raise_for_status()
                         data = response.json()
-                        
-                        sheet_data = data.get('floorsheets', {})
-                        content = sheet_data.get('content', [])
+                        if isinstance(data, list):
+                            content = data
+                            total_pages = current_top_page + (2 if len(content) >= size else 1)
+                        elif isinstance(data, dict):
+                            sheet_data = data.get('floorsheets') or data
+                            if isinstance(sheet_data, list):
+                                content = sheet_data
+                                total_pages = current_top_page + (2 if len(content) >= size else 1)
+                            else:
+                                content = sheet_data.get('content', []) if isinstance(sheet_data, dict) else []
+                                total_pages = sheet_data.get('totalPages', current_top_page + 1) if isinstance(sheet_data, dict) else current_top_page + 1
+                        else:
+                            content, total_pages = [], current_top_page + 1
                         
                         if not content:
                             break
                             
                         all_records.extend(content)
                         pages_fetched += 1
-                        
-                        # Check checks
-                        total_pages = sheet_data.get('totalPages', 1)
                         if current_top_page >= total_pages - 1:
                             break
                         
@@ -1130,20 +1137,29 @@ class Nepse:
                     full_url = f"{url}?{params}"
                     
                     try:
-                        response = self.session.post(full_url, headers=headers, json=payload)
+                        response = self.session.post(full_url, headers=headers, json=payload, timeout=15)
                         response.raise_for_status()
                         
                         data = response.json()
-                        sheet_data = data.get('floorsheets', {})
-                        content = sheet_data.get('content', [])
+                        if isinstance(data, list):
+                            content = data
+                            total_pages = current_top_page + (2 if len(content) >= size else 1)
+                        elif isinstance(data, dict):
+                            sheet_data = data.get('floorsheets') or data
+                            if isinstance(sheet_data, list):
+                                content = sheet_data
+                                total_pages = current_top_page + (2 if len(content) >= size else 1)
+                            else:
+                                content = sheet_data.get('content', []) if isinstance(sheet_data, dict) else []
+                                total_pages = sheet_data.get('totalPages', current_top_page + 1) if isinstance(sheet_data, dict) else current_top_page + 1
+                        else:
+                            content, total_pages = [], current_top_page + 1
                         
                         if not content:
                             break
                             
                         all_records.extend(content)
                         pages_fetched += 1
-                        
-                        total_pages = sheet_data.get('totalPages', 1)
                         if current_top_page >= total_pages - 1:
                             break
                             
